@@ -12,4 +12,5 @@ com\soccermanager\common\dto\ReporteRivalDTO.class
 com\soccermanager\common\dto\PlanDeJuegoDTO.class
 com\soccermanager\common\dto\IncidenciaDTO.class
 com\soccermanager\common\dto\SesionDTO.class
+com\soccermanager\common\dto\CalendarioDTO.class
 com\soccermanager\common\dto\JugadorDTO.class

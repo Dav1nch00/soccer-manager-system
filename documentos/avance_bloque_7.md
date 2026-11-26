@@ -32,7 +32,18 @@ Se construyeron las 6 vistas especializadas requeridas para la experiencia de ge
 6. **`VistaPanelResultados.java`:** Presenta los marcadores de todos los partidos simulados en paralelo en el servidor, con posesión de balón, tiros, desglose de incidencias (goles, tarjetas, lesiones) y la tabla de posiciones general actualizada.
 7. **`ClienteTacticoApp.java`:** Clase ejecutable con método `main(...)` que enlaza el menú principal del mánager con el backend a través de `MotorConexion`.
 
-### 1.3. Suite de Pruebas Automatizadas (`PlanDeJuegoBuilderTest.java`)
+### 1.3. Interfaz Gráfica de Escritorio (Desktop Swing GUI)
+Complementando la interfaz de consola, se implementó una interfaz gráfica completa en Java Swing:
+* **`ClienteGUI.java`:** Punto de entrada gráfico con Look & Feel nativo del sistema operativo.
+* **`VentanaLogin.java`:** Diálogo con campos de usuario, contraseña y selector de club colombiano a dirigir.
+* **`VentanaSelectorModo.java`:** Tarjetas interactivas para elegir entre *Modo Individual* o *Modo 2 Jugadores en Red*.
+* **`PanelPrincipal.java`:** Ventana principal con pestañas de navegación, cabecera con datos del DT y botón de cambio de modo.
+* **`PanelPlantilla.java`:** Tabla de futbolistas con renderizadores de color según estado físico/disciplinario (verde Óptimo, naranja Cansado, rojo Lesionado).
+* **`PanelScouting.java`:** Informe gráfico de inteligencia del rival con cálculo dinámico según fixture.
+* **`PanelPizarra.java`:** Cancha de fútbol verde interactiva con dibujo de líneas, drag-and-drop de titulares y suplentes, auto-alineación posicional por esquema y **banner reactivo con temporizador regresivo de 60 segundos en tiempo real**.
+* **`PanelResultados.java` & `VentanaResultadosPartido.java`:** Visualización de marcadores, tabla clasificatoria y desglose minuto a minuto de incidencias de cada encuentro.
+
+### 1.4. Suite de Pruebas Automatizadas (`PlanDeJuegoBuilderTest.java`)
 Se implementaron tests unitarios con JUnit 5 validando:
 * Construcción exitosa y completa de 11 titulares válidos.
 * Rechazo por alineación incompleta (< 11 jugadores).

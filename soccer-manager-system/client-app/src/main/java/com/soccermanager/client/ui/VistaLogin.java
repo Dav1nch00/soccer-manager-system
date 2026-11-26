@@ -36,9 +36,23 @@ public class VistaLogin {
                 continue;
             }
 
+            System.out.println("\nSeleccione club a dirigir si es nuevo perfil (Enter para FC Barcelona):");
+            System.out.println("1. FC Barcelona");
+            System.out.println("2. Borussia Dortmund");
+            System.out.println("3. Arsenal FC");
+            System.out.println("4. AC Milan");
+            System.out.print("Opción (1-4): ");
+            String opClub = scanner.nextLine().trim();
+            String clubIdSeleccionado = switch (opClub) {
+                case "2" -> "club-bvb";
+                case "3" -> "club-ars";
+                case "4" -> "club-acm";
+                default -> "club-bar";
+            };
+
             try {
                 System.out.println("Conectando con el servidor en: " + motorConexion.getUrlBase() + " ...");
-                SesionDTO sesion = motorConexion.loginORegistro(usuario, password, "club-nal");
+                SesionDTO sesion = motorConexion.loginORegistro(usuario, password, clubIdSeleccionado);
 
                 System.out.println("\n------------------------------------------------------------");
                 if (sesion.isPerfilNuevoCreado()) {

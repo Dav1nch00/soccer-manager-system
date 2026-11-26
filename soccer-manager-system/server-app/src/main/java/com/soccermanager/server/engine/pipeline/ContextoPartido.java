@@ -40,6 +40,10 @@ public class ContextoPartido implements Serializable {
     private int golesVisitante;
     private int tirosLocal;
     private int tirosVisitante;
+    private int tirosAPuertaLocal;
+    private int tirosAPuertaVisitante;
+    private int faltasLocal;
+    private int faltasVisitante;
     private int posesionLocal;
     private int posesionVisitante;
 
@@ -79,8 +83,15 @@ public class ContextoPartido implements Serializable {
         this.golesVisitante++;
     }
 
+    /** Mantiene el cronómetro del partido ordenado aunque los filtros generen eventos fuera de orden. */
     public void agregarIncidencia(IncidenciaDTO inc) {
-        this.incidencias.add(inc);
+        if (inc == null) return;
+        int posicion = 0;
+        while (posicion < incidencias.size()
+                && incidencias.get(posicion).getMinuto() <= inc.getMinuto()) {
+            posicion++;
+        }
+        incidencias.add(posicion, inc);
     }
 
     public void registrarCalificacion(String jugadorId, double nota) {
@@ -174,6 +185,38 @@ public class ContextoPartido implements Serializable {
 
     public void setTirosVisitante(int tirosVisitante) {
         this.tirosVisitante = tirosVisitante;
+    }
+
+    public int getTirosAPuertaLocal() {
+        return tirosAPuertaLocal;
+    }
+
+    public void setTirosAPuertaLocal(int tirosAPuertaLocal) {
+        this.tirosAPuertaLocal = tirosAPuertaLocal;
+    }
+
+    public int getTirosAPuertaVisitante() {
+        return tirosAPuertaVisitante;
+    }
+
+    public void setTirosAPuertaVisitante(int tirosAPuertaVisitante) {
+        this.tirosAPuertaVisitante = tirosAPuertaVisitante;
+    }
+
+    public int getFaltasLocal() {
+        return faltasLocal;
+    }
+
+    public void setFaltasLocal(int faltasLocal) {
+        this.faltasLocal = faltasLocal;
+    }
+
+    public int getFaltasVisitante() {
+        return faltasVisitante;
+    }
+
+    public void setFaltasVisitante(int faltasVisitante) {
+        this.faltasVisitante = faltasVisitante;
     }
 
     public int getPosesionLocal() {

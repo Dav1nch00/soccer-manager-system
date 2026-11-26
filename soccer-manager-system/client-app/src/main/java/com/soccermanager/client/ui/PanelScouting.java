@@ -1,11 +1,13 @@
 package com.soccermanager.client.ui;
 
 import com.soccermanager.client.network.MotorConexion;
+import com.soccermanager.common.dto.CalendarioDTO;
 import com.soccermanager.common.dto.ReporteRivalDTO;
 import com.soccermanager.common.dto.SesionDTO;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.Objects;
 
 public class PanelScouting extends JPanel {
 
@@ -22,13 +24,19 @@ public class PanelScouting extends JPanel {
     private JLabel lblMediaAtaque;
     private JLabel lblMediaGlobal;
     private JLabel lblJugadorEstrella;
+    private JLabel lblJornada;
     private JButton btnRefrescar;
+
+    private CalendarioDTO ultimoCalendario;
+    private int ultimaJornadaVista = -1;
+    private String ultimoRivalVisto;
 
     public PanelScouting(MotorConexion conexion, SesionDTO sesion) {
         this.conexion = conexion;
         this.sesion = sesion;
         inicializarComponentes();
         cargarScouting();
+        iniciarVigilanciaCalendario();
     }
 
     private void inicializarComponentes() {
@@ -40,6 +48,11 @@ public class PanelScouting extends JPanel {
         lblTitulo.setFont(new Font("SansSerif", Font.BOLD, 18));
         lblTitulo.setForeground(new Color(0, 102, 204));
         panelEncabezado.add(lblTitulo, BorderLayout.WEST);
+
+        lblJornada = new JLabel("Consultando calendario del torneo...", SwingConstants.CENTER);
+        lblJornada.setFont(new Font("SansSerif", Font.BOLD, 12));
+        lblJornada.setForeground(new Color(0, 120, 0));
+        panelEncabezado.add(lblJornada, BorderLayout.SOUTH);
 
         btnRefrescar = new JButton("Refrescar Informe");
         btnRefrescar.addActionListener(e -> cargarScouting());
@@ -98,12 +111,15 @@ public class PanelScouting extends JPanel {
     private void cargarScouting() {
         btnRefrescar.setEnabled(false);
 
-        String rivalId = sesion.getClubId().equalsIgnoreCase("club-nal") ? "club-mil" : "club-nal";
-
         SwingWorker<ReporteRivalDTO, Exception> worker = new SwingWorker<>() {
             @Override
             protected ReporteRivalDTO doInBackground() throws Exception {
-                return conexion.obtenerScouting(rivalId);
+                CalendarioDTO calendario = conexion.obtenerCalendario(sesion.getClubId());
+                ultimoCalendario = calendario;
+                if (calendario == null || calendario.getRivalId() == null) {
+                    return null;
+                }
+                return conexion.obtenerScouting(calendario.getRivalId());
             }
 
             @Override
@@ -116,6 +132,7 @@ public class PanelScouting extends JPanel {
                         return;
                     }
                     mostrarReporte(reporte);
+                    actualizarEtiquetaJornada();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(PanelScouting.this,
                             "No se pudo cargar el informe de scouting: " + ex.getMessage(),
@@ -124,6 +141,44 @@ public class PanelScouting extends JPanel {
             }
         };
         worker.execute();
+    }
+
+    /** Detecta cambios de jornada para que el informe siempre corresponda al rival simulado. */
+    private void iniciarVigilanciaCalendario() {
+        javax.swing.Timer timer = new javax.swing.Timer(2000, e -> {
+            try {
+                CalendarioDTO calendario = conexion.obtenerCalendario(sesion.getClubId());
+                if (calendario == null) return;
+                boolean cambio = calendario.getJornada() != ultimaJornadaVista
+                        || !Objects.equals(calendario.getRivalId(), ultimoRivalVisto);
+                if (cambio) {
+                    ultimaJornadaVista = calendario.getJornada();
+                    ultimoRivalVisto = calendario.getRivalId();
+                    cargarScouting();
+                }
+            } catch (Exception ignored) {
+            }
+        });
+        timer.start();
+    }
+
+    private void actualizarEtiquetaJornada() {
+        if (ultimoCalendario == null) {
+            lblJornada.setText("Calendario no disponible");
+            return;
+        }
+        if (ultimoCalendario.isFinalizado()) {
+            lblJornada.setText("🏆 Torneo finalizado (" + ultimoCalendario.getTotalJornadas() + " jornadas)");
+            return;
+        }
+        lblJornada.setText(String.format("Jornada %d de %d | Enfrentamiento: %s vs %s (%s)",
+                ultimoCalendario.getJornada(),
+                ultimoCalendario.getTotalJornadas(),
+                ultimoCalendario.getClubNombre(),
+                ultimoCalendario.getRivalNombre(),
+                ultimoCalendario.isEsLocal() ? "local" : "visitante"));
+        ultimaJornadaVista = ultimoCalendario.getJornada();
+        ultimoRivalVisto = ultimoCalendario.getRivalId();
     }
 
     private void mostrarReporte(ReporteRivalDTO reporte) {
@@ -169,5 +224,6 @@ public class PanelScouting extends JPanel {
         lblMediaAtaque.setText("--");
         lblMediaGlobal.setText("--");
         lblJugadorEstrella.setText("--");
+        actualizarEtiquetaJornada();
     }
 }

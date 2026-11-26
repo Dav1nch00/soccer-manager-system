@@ -111,19 +111,27 @@ Verá en consola:
 ```
 
 ### Paso 2: Iniciar el Cliente Táctico
-Abra la **Terminal 2** y ejecute:
+Abra la **Terminal 2** y elija una de las dos interfaces disponibles:
 
-```powershell
-cd "c:\Users\davin\Desktop\estudio\semestre 10\arq. clie. ser\proyecto_final\soccer-manager-system"
-mvn exec:java -pl client-app -Dexec.mainClass="com.soccermanager.client.ui.ClienteTacticoApp"
-```
+* **Opción A: Interfaz Gráfica de Escritorio (Swing GUI - Con Pizarra Táctica y Cancha Interactiva):**
+  ```powershell
+  cd "c:\Users\davin\Desktop\estudio\semestre 10\arq. clie. ser\proyecto_final\soccer-manager-system"
+  mvn exec:java -pl client-app
+  ```
+  *(Al no especificar clase principal, Maven ejecuta automáticamente `ClienteGUI.java`).*
+
+* **Opción B: Interfaz Interactiva por Consola (CLI):**
+  ```powershell
+  cd "c:\Users\davin\Desktop\estudio\semestre 10\arq. clie. ser\proyecto_final\soccer-manager-system"
+  mvn exec:java -pl client-app -Dexec.mainClass="com.soccermanager.client.ui.ClienteTacticoApp"
+  ```
 
 ### Paso 3: Registro o Inicio de Sesión
 1. Ingrese su nombre de mánager (ejemplo: `guardiola_solo`).
 2. Ingrese su contraseña secreta (ejemplo: `clave123`).
 3. El sistema verificará si el usuario existe. Si es nuevo, el servidor imprimirá:
    `[PERFIL NUEVO] Se ha creado automáticamente el archivo de perfil en disco.`
-4. Seleccione su equipo (ejemplo: `1` para Barcelona).
+4. Seleccione su equipo (ejemplo: `1` para Atlético Nacional, `2` para Millonarios FC, `3` para América de Cali, `4` para Junior FC).
 
 ### Paso 4: Comprobación del Archivo de Perfil en Disco
 Sin cerrar el juego, verifique en su explorador de archivos o terminal que se ha creado físicamente el archivo individual:
@@ -135,8 +143,8 @@ Al abrirlo, verá su estructura con contraseña hasheada y estadísticas inicial
   "nombreUsuario" : "guardiola_solo",
   "hashPassword" : "...",
   "salt" : "...",
-  "idClubAsignado" : "club-1",
-  "nombreClub" : "Barcelona",
+  "idClubAsignado" : "club-nal",
+  "nombreClub" : "Atlético Nacional",
   "partidosJugados" : 0,
   "partidosGanados" : 0,
   "partidosEmpatados" : 0,
@@ -151,8 +159,7 @@ Al abrirlo, verá su estructura con contraseña hasheada y estadísticas inicial
 2. Navegue por las opciones:
    * **Opción 1 (Ver Mi Plantilla):** Revise la lista de jugadores, sus posiciones, medias y su estado (*State*: Óptimo, Cansado, Lesionado).
    * **Opción 2 (Centro de Scouting):** Analice al rival de la fecha con el reporte consolidado provisto por `ScoutingFacade`.
-   * **Opción 3 (Configurar Pizarra Táctica):** Ingrese la formación (ej: `4-4-2`), la estrategia táctica (ej: `1. Posesion`) y confirme los 11 titulares. Si prefiere rapidez, presione `S` para usar la alineación recomendada. El `PlanDeJuegoBuilder` validará las reglas tácticas.
-   * **Opción 4 (Simular Jornada):** Presione Enter para simular.
+   * **Opción 3 (Pizarra Táctica):** Ingrese a la pizarra táctica para configurar el esquema (ej: `4-3-3`), la filosofía de juego (ej: `Posesión`) o sustituir jugadores titulares. Al cambiar de formación, el sistema re-alinea automáticamente los 11 titulares exactos con las mejores medias disponibles. Luego seleccione `5. CONFIRMAR PLAN Y SIMULAR JORNADA`.
 3. Al estar en **Modo Solo**, el servidor procesará el partido de forma inmediata a través de la tubería de filtros (*Pipes & Filters*).
 4. El cliente mostrará automáticamente:
    * Marcador final del partido.
@@ -235,18 +242,18 @@ mvn exec:java -pl client-app -Dexec.mainClass="com.soccermanager.client.ui.Clien
 * Cada uno puede seleccionar formaciones y estrategias distintas (por ejemplo, DT Alfa selecciona *4-3-3 Presión Alta* y DT Beta selecciona *5-3-2 Contraataque*).
 
 #### 5. Prueba del Temporizador de 60 Segundos
-1. En la **Terminal 2 (DT Alfa)**, diríjase a la opción `4. Simular Jornada` y presione Enter para confirmar.
+1. En la **Terminal 2 (DT Alfa)**, diríjase a la opción `3. Pizarra Táctica` y seleccione `5. CONFIRMAR PLAN Y SIMULAR JORNADA`.
 2. Observe lo que sucede de inmediato:
-   * **En el Servidor:** Se imprimirá en el log:  
-     `>> DT 'dt_alfa' ha confirmado su estrategia. Se activa la cuenta regresiva de 60 segundos para el rival!`
+   * **En el Servidor:** Se imprimirá en el log que DT Alfa confirmó su táctica y se activa la cuenta regresiva de 60 segundos.
+   * **En la Terminal 2 (DT Alfa):** Aparecerá el widget indicando que ya confirmó su táctica y está a la espera del rival (monitoreando los segundos restantes).
    * **En la Terminal 3 (DT Beta):** En la consola aparecerá el aviso destacado:  
-     `⏳ [TEMPORIZADOR ACTIVO]: Tienes 60 segundos para definir tu estrategia!`  
+     `⏳ [TEMPORIZADOR ACTIVO]: ¡El rival ya confirmó! Tienes 60 segundos para definir tu estrategia!`  
      El contador irá descendiendo segundo a segundo: `59s`, `58s`, `57s`...
 
 #### 6. Probar los Dos Escenarios de Finalización:
 
 * **Escenario A (Confirmación oportuna):**
-  * Antes de que el reloj llegue a 0s, en la **Terminal 3 (DT Beta)** presione la opción `4. Simular Jornada`.
+  * Antes de que el reloj llegue a 0s, en la **Terminal 3 (DT Beta)** ingrese a `3. Pizarra Táctica` y seleccione `5. CONFIRMAR PLAN Y SIMULAR JORNADA`.
   * El servidor detecta la confirmación del segundo mánager, cancela el temporizador de inmediato y simula el encuentro al instante sin esperar a que transcurran los 60 segundos completos.
   * Ambas terminales reciben la notificación con el pitido final, el resumen del partido y la tabla general de posiciones.
 
@@ -273,12 +280,12 @@ Para facilitar las pruebas sin escribir comandos largos en cada terminal, puede 
 powershell -Command "cd 'c:\Users\davin\Desktop\estudio\semestre 10\arq. clie. ser\proyecto_final\soccer-manager-system'; mvn exec:java -pl server-app -Dexec.mainClass='com.soccermanager.server.ServidorApp'"
 ```
 
-### Iniciar Cliente 1 (Terminal 2)
+### Iniciar Cliente Gráfico Swing (Terminal 2 y 3)
 ```powershell
-powershell -Command "cd 'c:\Users\davin\Desktop\estudio\semestre 10\arq. clie. ser\proyecto_final\soccer-manager-system'; mvn exec:java -pl client-app -Dexec.mainClass='com.soccermanager.client.ui.ClienteTacticoApp'"
+powershell -Command "cd 'c:\Users\davin\Desktop\estudio\semestre 10\arq. clie. ser\proyecto_final\soccer-manager-system'; mvn exec:java -pl client-app"
 ```
 
-### Iniciar Cliente 2 (Terminal 3)
+### Iniciar Cliente Consola CLI (Terminal 2 y 3)
 ```powershell
 powershell -Command "cd 'c:\Users\davin\Desktop\estudio\semestre 10\arq. clie. ser\proyecto_final\soccer-manager-system'; mvn exec:java -pl client-app -Dexec.mainClass='com.soccermanager.client.ui.ClienteTacticoApp'"
 ```

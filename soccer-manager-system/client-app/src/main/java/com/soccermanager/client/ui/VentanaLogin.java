@@ -19,8 +19,23 @@ public class VentanaLogin extends JDialog {
 
     private JTextField txtUsuario;
     private JPasswordField txtPassword;
+    private JComboBox<String> comboClub;
     private JLabel lblEstado;
     private JButton btnIngresar;
+
+    private static final String[] CLUBES_NOMBRES = {
+            "FC Barcelona",
+            "Borussia Dortmund",
+            "Arsenal FC",
+            "AC Milan"
+    };
+
+    private static final String[] CLUBES_IDS = {
+            "club-bar",
+            "club-bvb",
+            "club-ars",
+            "club-acm"
+    };
 
     public VentanaLogin(MotorConexion motorConexion) {
         this.motorConexion = motorConexion;
@@ -29,7 +44,7 @@ public class VentanaLogin extends JDialog {
         setTitle("Soccer Manager - Iniciar Sesión");
         setModal(true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(450, 320);
+        setSize(460, 360);
         setResizable(false);
 
         inicializarComponentes();
@@ -40,6 +55,7 @@ public class VentanaLogin extends JDialog {
     private void inicializarComponentes() {
         txtUsuario = new JTextField(20);
         txtPassword = new JPasswordField(20);
+        comboClub = new JComboBox<>(CLUBES_NOMBRES);
         lblEstado = new JLabel("Ingrese sus credenciales");
         lblEstado.setHorizontalAlignment(SwingConstants.CENTER);
         lblEstado.setForeground(Color.DARK_GRAY);
@@ -62,7 +78,7 @@ public class VentanaLogin extends JDialog {
         // Panel central con formulario
         JPanel panelFormulario = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.insets = new Insets(6, 8, 6, 8);
         gbc.anchor = GridBagConstraints.WEST;
 
         gbc.gridx = 0; gbc.gridy = 0;
@@ -75,7 +91,12 @@ public class VentanaLogin extends JDialog {
         gbc.gridx = 1;
         panelFormulario.add(txtPassword, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = 2;
+        panelFormulario.add(new JLabel("Club (si es nuevo perfil):"), gbc);
+        gbc.gridx = 1;
+        panelFormulario.add(comboClub, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
         panelFormulario.add(lblEstado, gbc);
         gbc.gridwidth = 1;
 
@@ -119,6 +140,9 @@ public class VentanaLogin extends JDialog {
             return;
         }
 
+        int selIdx = comboClub.getSelectedIndex();
+        String clubId = (selIdx >= 0 && selIdx < CLUBES_IDS.length) ? CLUBES_IDS[selIdx] : "club-bar";
+
         btnIngresar.setEnabled(false);
         lblEstado.setText("Conectando con el servidor...");
         lblEstado.setForeground(Color.DARK_GRAY);
@@ -127,7 +151,7 @@ public class VentanaLogin extends JDialog {
         SwingWorker<SesionDTO, Exception> worker = new SwingWorker<>() {
             @Override
             protected SesionDTO doInBackground() throws Exception {
-                return motorConexion.loginORegistro(usuario, password, "club-nal");
+                return motorConexion.loginORegistro(usuario, password, clubId);
             }
 
             @Override

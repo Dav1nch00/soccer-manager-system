@@ -30,6 +30,10 @@ public class ResultadoPartidoDTO implements Serializable {
     private int posesionVisitante;
     private int tirosLocal;
     private int tirosVisitante;
+    private int tirosAPuertaLocal;
+    private int tirosAPuertaVisitante;
+    private int faltasLocal;
+    private int faltasVisitante;
 
     private List<IncidenciaDTO> incidencias;
     private Map<String, Double> calificacionesJugadores; // jugadorId -> calificacion (1.0 - 10.0)
@@ -147,6 +151,38 @@ public class ResultadoPartidoDTO implements Serializable {
 
     public void setTirosVisitante(int tirosVisitante) {
         this.tirosVisitante = tirosVisitante;
+    }
+
+    public int getTirosAPuertaLocal() {
+        return tirosAPuertaLocal;
+    }
+
+    public void setTirosAPuertaLocal(int tirosAPuertaLocal) {
+        this.tirosAPuertaLocal = tirosAPuertaLocal;
+    }
+
+    public int getTirosAPuertaVisitante() {
+        return tirosAPuertaVisitante;
+    }
+
+    public void setTirosAPuertaVisitante(int tirosAPuertaVisitante) {
+        this.tirosAPuertaVisitante = tirosAPuertaVisitante;
+    }
+
+    public int getFaltasLocal() {
+        return faltasLocal;
+    }
+
+    public void setFaltasLocal(int faltasLocal) {
+        this.faltasLocal = faltasLocal;
+    }
+
+    public int getFaltasVisitante() {
+        return faltasVisitante;
+    }
+
+    public void setFaltasVisitante(int faltasVisitante) {
+        this.faltasVisitante = faltasVisitante;
     }
 
     public List<IncidenciaDTO> getIncidencias() {

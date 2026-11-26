@@ -92,12 +92,12 @@ public class PerfilServiceTest {
     public void testLoginActualizaNombreDeClubRenombrado() {
         String usuario = "dt_barcelona";
         String pass = "clave123";
-        service.autenticarOCrearPerfil(usuario, pass, "club-nal", "Atlético Nacional");
+        service.autenticarOCrearPerfil(usuario, pass, "club-bar", "FC Barcelona");
 
-        SesionDTO sesion = service.autenticarOCrearPerfil(usuario, pass, "club-nal", "Barcelona");
+        SesionDTO sesion = service.autenticarOCrearPerfil(usuario, pass, "club-bar", "Barcelona CF");
 
-        assertEquals("Barcelona", sesion.getNombreClub());
-        assertEquals("Barcelona", repository.buscarPorNombreUsuario(usuario).orElseThrow().getNombreClub());
+        assertEquals("Barcelona CF", sesion.getNombreClub());
+        assertEquals("Barcelona CF", repository.buscarPorNombreUsuario(usuario).orElseThrow().getNombreClub());
     }
 
     @Test

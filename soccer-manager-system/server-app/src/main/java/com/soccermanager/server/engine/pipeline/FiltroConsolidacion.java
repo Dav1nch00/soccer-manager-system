@@ -27,6 +27,10 @@ public class FiltroConsolidacion implements FiltroPartido {
         resultado.setPosesionVisitante(contexto.getPosesionVisitante());
         resultado.setTirosLocal(contexto.getTirosLocal());
         resultado.setTirosVisitante(contexto.getTirosVisitante());
+        resultado.setTirosAPuertaLocal(contexto.getTirosAPuertaLocal());
+        resultado.setTirosAPuertaVisitante(contexto.getTirosAPuertaVisitante());
+        resultado.setFaltasLocal(contexto.getFaltasLocal());
+        resultado.setFaltasVisitante(contexto.getFaltasVisitante());
         resultado.setIncidencias(contexto.getIncidencias());
         resultado.setCalificacionesJugadores(contexto.getCalificaciones());
 

@@ -57,56 +57,52 @@ public class LobbyYScoutingTest {
     }
 
     @Test
-    public void testModoDosJugadoresRequiereDobleConexion() {
+    public void testModoDosJugadoresSimulaConUnSoloDT() {
         gestorSala.configurarModo(ModoJuegoEnum.DOS_JUGADORES);
         gestorSala.conectarDT(1, "dt_uno", "club-1", "Nacional");
 
-        // Faltando DT2, intentar simular debe fallar
-        assertThrows(IllegalStateException.class, () -> {
-            gestorSala.solicitarSimulacion("dt_uno", () -> {});
-        });
-    }
-
-    @Test
-    public void testModoDosJugadoresPrimerEnvioActivaContador60s() {
-        gestorSala.configurarModo(ModoJuegoEnum.DOS_JUGADORES);
-        gestorSala.conectarDT(1, "dt_uno", "c-1", "Nacional");
-        gestorSala.conectarDT(2, "dt_dos", "c-2", "Millonarios");
-
         AtomicBoolean simulacionEjecutada = new AtomicBoolean(false);
 
-        // DT 1 termina primero y presiona Simular
         gestorSala.solicitarSimulacion("dt_uno", () -> simulacionEjecutada.set(true));
 
-        // No se debe simular aún
-        assertFalse(simulacionEjecutada.get(), "No debe simularse inmediatamente; debe esperar al segundo DT.");
-
+        assertTrue(simulacionEjecutada.get(),
+                "En 2P cualquier DT debe poder simular la jornada sin esperar al otro.");
         SalaEstadoDTO estado = gestorSala.getEstadoSala();
-        assertEquals(EstadoSalaEnum.CUENTA_REGRESIVA, estado.getEstadoSala());
-        assertEquals("dt_uno", estado.getQuienDisparoTimer());
-        assertTrue(estado.getSegundosRestantes() > 0, "El temporizador debe tener segundos restantes (máx 60).");
-        assertTrue(estado.isDt1Listo());
-        assertFalse(estado.isDt2Listo());
+        assertEquals(EstadoSalaEnum.FINALIZADA, estado.getEstadoSala());
+        assertEquals(0, estado.getSegundosRestantes());
     }
 
     @Test
-    public void testModoDosJugadoresResolucionAnticipada() {
+    public void testModoDosJugadoresSinCuentaRegresiva() {
         gestorSala.configurarModo(ModoJuegoEnum.DOS_JUGADORES);
         gestorSala.conectarDT(1, "dt_uno", "c-1", "Nacional");
         gestorSala.conectarDT(2, "dt_dos", "c-2", "Millonarios");
 
         AtomicBoolean simulacionEjecutada = new AtomicBoolean(false);
 
-        // DT 1 activa el timer
         gestorSala.solicitarSimulacion("dt_uno", () -> simulacionEjecutada.set(true));
-        assertTrue(gestorSala.getTemporizador().isActivo());
 
-        // DT 2 confirma a tiempo antes de los 60s
-        gestorSala.solicitarSimulacion("dt_dos", () -> simulacionEjecutada.set(true));
-
-        // El timer debe cancelarse y la simulación debe ejecutarse
-        assertFalse(gestorSala.getTemporizador().isActivo(), "El timer debe haberse cancelado.");
         assertTrue(simulacionEjecutada.get(), "La simulación debe ejecutarse de inmediato.");
+        assertFalse(gestorSala.getTemporizador().isActivo(), "No debe activarse el temporizador de 60s.");
+        SalaEstadoDTO estado = gestorSala.getEstadoSala();
+        assertNotEquals(EstadoSalaEnum.CUENTA_REGRESIVA, estado.getEstadoSala());
+        assertEquals(EstadoSalaEnum.FINALIZADA, estado.getEstadoSala());
+        assertEquals(0, estado.getSegundosRestantes());
+    }
+
+    @Test
+    public void testSimulacionesSucesivasHastaTerminarTorneo() {
+        gestorSala.configurarModo(ModoJuegoEnum.DOS_JUGADORES);
+        gestorSala.conectarDT(1, "dt_uno", "c-1", "Nacional");
+
+        AtomicBoolean primera = new AtomicBoolean(false);
+        AtomicBoolean segunda = new AtomicBoolean(false);
+
+        gestorSala.solicitarSimulacion("dt_uno", () -> primera.set(true));
+        gestorSala.solicitarSimulacion("dt_uno", () -> segunda.set(true));
+
+        assertTrue(primera.get(), "Debe poder simular la primera jornada.");
+        assertTrue(segunda.get(), "Tras finalizar debe poder simular la jornada siguiente.");
         assertEquals(EstadoSalaEnum.FINALIZADA, gestorSala.getEstadoSala().getEstadoSala());
     }
 

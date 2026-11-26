@@ -1,0 +1,17 @@
+{
+  "idPerfil" : "usr-fa835690",
+  "nombreUsuario" : "miguel",
+  "passwordHash" : "qdVoUEPCfZhIp7n96MzC1A==:fVAaTwaA/WazTR/6KASOuGSFF8z4RD4/CDiknc63o/c=",
+  "clubId" : "club-bvb",
+  "nombreClub" : "Borussia Dortmund",
+  "fechaCreacion" : "2026-11-24T19:51:32",
+  "ultimaConexion" : "2026-11-24T19:53:21",
+  "partidosJugados" : 2,
+  "partidosGanados" : 0,
+  "partidosEmpatados" : 1,
+  "partidosPerdidos" : 1,
+  "golesAFavor" : 0,
+  "golesEnContra" : 2,
+  "puntosTotales" : 1,
+  "titulosGanados" : 0
+}

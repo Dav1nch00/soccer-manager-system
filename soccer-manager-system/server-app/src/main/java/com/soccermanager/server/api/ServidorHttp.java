@@ -87,6 +87,7 @@ public class ServidorHttp {
         server.createContext("/api/partida/modo", this::handleConfigurarModo);
         server.createContext("/api/partida/sala-estado", this::handleConsultarSala);
         server.createContext("/api/club/", this::handleClub); // /api/club/{id}/plantilla
+        server.createContext("/api/calendario/", this::handleCalendario); // /api/calendario/{clubId}
         server.createContext("/api/scouting/", this::handleScouting); // /api/scouting/{id}
         server.createContext("/api/jornada/plan-juego", this::handlePlanJuego);
         server.createContext("/api/jornada/simular", this::handleSimularJornada);
@@ -181,6 +182,19 @@ public class ServidorHttp {
         enviarRespuesta(exchange, 404, Map.of("error", "Club no encontrado"));
     }
 
+    private void handleCalendario(HttpExchange exchange) throws IOException {
+        String path = exchange.getRequestURI().getPath(); // /api/calendario/{clubId}
+        String[] partes = path.split("/");
+        if (partes.length >= 4) {
+            String clubId = partes[3];
+            if (gestorLiga.obtenerClubPorId(clubId).isPresent()) {
+                enviarRespuesta(exchange, 200, gestorLiga.obtenerCalendario(clubId));
+                return;
+            }
+        }
+        enviarRespuesta(exchange, 404, Map.of("error", "Club no encontrado"));
+    }
+
     private void handleScouting(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath(); // /api/scouting/{id}
         String[] partes = path.split("/");
@@ -222,10 +236,19 @@ public class ServidorHttp {
         }
 
         try {
+            if (gestorLiga.isTorneoFinalizado()) {
+                enviarRespuesta(exchange, 409, Map.of(
+                        "error", "El torneo ha finalizado. No quedan jornadas por simular."));
+                return;
+            }
+
             JsonNode body = mapper.readTree(exchange.getRequestBody());
             String usuario = body.path("usuario").asText();
 
             gestorSala.solicitarSimulacion(usuario, this::ejecutarSimulacionCompleta);
+            if (gestorLiga.isTorneoFinalizado()) {
+                gestorSala.establecerMensaje("🏆 Torneo finalizado: se jugaron todas las jornadas del calendario.");
+            }
 
             enviarRespuesta(exchange, 200, gestorSala.getEstadoSala());
         } catch (IllegalStateException e) {
@@ -237,28 +260,39 @@ public class ServidorHttp {
 
     private void ejecutarSimulacionCompleta() {
         try {
-            List<Club> clubes = gestorLiga.listarClubes();
+            if (gestorLiga.isTorneoFinalizado()) {
+                return;
+            }
+
+            int jornada = gestorLiga.getJornadaActual();
             List<ContextoPartido> partidos = new ArrayList<>();
 
-            // Organizar 2 partidos (4 equipos)
-            if (clubes.size() >= 4) {
-                Club c1 = clubes.get(0);
-                Club c2 = clubes.get(1);
-                Club c3 = clubes.get(2);
-                Club c4 = clubes.get(3);
+            // El calendario del servidor manda: el mismo rival que ve el scouting.
+            for (String[] enfrentamiento : gestorLiga.getPartidosJornadaActual()) {
+                Club local = gestorLiga.obtenerClubPorId(enfrentamiento[0]).orElse(null);
+                Club visitante = gestorLiga.obtenerClubPorId(enfrentamiento[1]).orElse(null);
+                if (local != null && visitante != null) {
+                    partidos.add(crearContextoDesdePlanes(local, visitante, jornada));
+                }
+            }
 
-                partidos.add(crearContextoDesdePlanes(c1, c2, 1));
-                partidos.add(crearContextoDesdePlanes(c3, c4, 1));
+            if (partidos.isEmpty()) {
+                return;
+            }
+
+            Map<String, Integer> energiaAntes = new HashMap<>();
+            for (Club club : gestorLiga.listarClubes()) {
+                for (Jugador jugador : club.getPlantilla()) {
+                    energiaAntes.put(jugador.getIdJugador(), jugador.getEnergia());
+                }
             }
 
             ultimosResultados = simuladorJornada.simularJornada(partidos);
 
-            // Actualizar tabla y perfiles
+            SalaEstadoDTO sala = gestorSala.getEstadoSala();
             for (ResultadoPartidoDTO res : ultimosResultados) {
                 tablaService.actualizarResultado(res);
 
-                // Actualizar perfiles de DTs
-                SalaEstadoDTO sala = gestorSala.getEstadoSala();
                 if (sala.getNombreDt1() != null) {
                     boolean esLocal = sala.getClubDt1() != null && sala.getClubDt1().equalsIgnoreCase(res.getNombreLocal());
                     perfilService.registrarResultadoPartido(sala.getNombreDt1(), res, esLocal);
@@ -268,22 +302,78 @@ public class ServidorHttp {
                     perfilService.registrarResultadoPartido(sala.getNombreDt2(), res, esLocal);
                 }
             }
+
+            recuperarEnergiaTrasPartido(energiaAntes);
+            gestorLiga.avanzarJornada();
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    private ContextoPartido crearContextoDesdePlanes(Club local, Club visitante, int jornada) {
-        Equipo eqLoc = new Equipo(local.getIdClub(), local.getNombre(), local.getFormacionPredeterminada());
-        for (Jugador j : local.getPlantilla()) eqLoc.agregarTitular(j);
+    /**
+     * Recuperación parcial al terminar el partido: se recupera la mitad de la energía perdida,
+     * sin llegar a dejar al jugador como nuevo. El State además avanza lesiones y sanciones.
+     */
+    private void recuperarEnergiaTrasPartido(Map<String, Integer> energiaAntes) {
+        for (Club club : gestorLiga.listarClubes()) {
+            for (Jugador jugador : club.getPlantilla()) {
+                int antes = energiaAntes.getOrDefault(jugador.getIdJugador(), jugador.getEnergia());
+                int despuesPartido = jugador.getEnergia();
+                jugador.avanzarJornada();
+                int objetivo = despuesPartido + Math.max(0, (antes - despuesPartido) / 2);
+                if (jugador.getEnergia() > objetivo) {
+                    jugador.setEnergia(objetivo);
+                }
+            }
+        }
+    }
 
-        Equipo eqVis = new Equipo(visitante.getIdClub(), visitante.getNombre(), visitante.getFormacionPredeterminada());
-        for (Jugador j : visitante.getPlantilla()) eqVis.agregarTitular(j);
+    private ContextoPartido crearContextoDesdePlanes(Club local, Club visitante, int jornada) {
+        Equipo eqLoc = armarEquipoParaPartido(local);
+        Equipo eqVis = armarEquipoParaPartido(visitante);
+
+        PlanDeJuegoDTO planLoc = gestorSala.obtenerPlanPorClub(local.getIdClub());
+        PlanDeJuegoDTO planVis = gestorSala.obtenerPlanPorClub(visitante.getIdClub());
+
+        EstrategiaEnum estLoc = (planLoc != null && planLoc.getEstrategia() != null)
+                ? planLoc.getEstrategia() : local.getEstrategiaPredeterminada();
+        EstrategiaEnum estVis = (planVis != null && planVis.getEstrategia() != null)
+                ? planVis.getEstrategia() : visitante.getEstrategiaPredeterminada();
 
         return new ContextoPartido("part-" + UUID.randomUUID().toString().substring(0, 8),
                 jornada, local, visitante, eqLoc, eqVis,
-                EstrategiaFactory.obtenerEstrategia(local.getEstrategiaPredeterminada()),
-                EstrategiaFactory.obtenerEstrategia(visitante.getEstrategiaPredeterminada()));
+                EstrategiaFactory.obtenerEstrategia(estLoc),
+                EstrategiaFactory.obtenerEstrategia(estVis));
+    }
+
+    private Equipo armarEquipoParaPartido(Club club) {
+        PlanDeJuegoDTO plan = gestorSala.obtenerPlanPorClub(club.getIdClub());
+        FormacionEnum formacion = (plan != null && plan.getFormacion() != null)
+                ? plan.getFormacion() : club.getFormacionPredeterminada();
+
+        Equipo equipo = new Equipo(club.getIdClub(), club.getNombre(), formacion);
+
+        if (plan != null && plan.getTitulares() != null && !plan.getTitulares().isEmpty()) {
+            Map<String, Jugador> mapa = club.getPlantilla().stream()
+                    .collect(Collectors.toMap(Jugador::getIdJugador, j -> j, (a, b) -> a));
+
+            for (JugadorDTO tDTO : plan.getTitulares()) {
+                Jugador j = mapa.get(tDTO.getIdJugador());
+                if (j != null && j.getEstado().puedeJugar()) {
+                    equipo.agregarTitular(j);
+                }
+            }
+        }
+
+        // Si faltan para completar 11, o es club de IA, rellenar con titulares disponibles
+        for (Jugador j : club.getPlantilla()) {
+            if (equipo.getCantidadElementos() >= 11) break;
+            if (!equipo.getTodosLosTitulares().contains(j) && j.getEstado().puedeJugar()) {
+                equipo.agregarTitular(j);
+            }
+        }
+
+        return equipo;
     }
 
     private void handleTablaYResultados(HttpExchange exchange) throws IOException {
@@ -291,6 +381,9 @@ public class ServidorHttp {
         respuesta.put("tabla", tablaService.obtenerTablaOrdenada());
         respuesta.put("resultadosUltimaFecha", ultimosResultados);
         respuesta.put("goleadores", tablaService.obtenerGoleadores());
+        respuesta.put("jornadaActual", Math.min(gestorLiga.getJornadaActual(), gestorLiga.getTotalJornadas()));
+        respuesta.put("totalJornadas", gestorLiga.getTotalJornadas());
+        respuesta.put("torneoFinalizado", gestorLiga.isTorneoFinalizado());
 
         enviarRespuesta(exchange, 200, respuesta);
     }

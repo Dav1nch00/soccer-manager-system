@@ -90,6 +90,20 @@ public class MotorConexion {
         return mapper.readValue(resp.body(), new TypeReference<List<JugadorDTO>>() {});
     }
 
+    /** Calendario autoritativo del servidor: rival y jornada vigentes para un club. */
+    public CalendarioDTO obtenerCalendario(String clubId) throws IOException, InterruptedException {
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(urlBase + "/api/calendario/" + clubId))
+                .GET()
+                .build();
+
+        HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+        if (resp.statusCode() == 200) {
+            return mapper.readValue(resp.body(), CalendarioDTO.class);
+        }
+        throw new IOException("Error al consultar calendario (" + resp.statusCode() + "): " + resp.body());
+    }
+
     public ReporteRivalDTO obtenerScouting(String rivalId) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(urlBase + "/api/scouting/" + rivalId))

@@ -1,0 +1,17 @@
+{
+  "idPerfil" : "usr-ec920a81",
+  "nombreUsuario" : "sen",
+  "passwordHash" : "nJTYJL1MkVK5/6r/2qdVnQ==:QeHqxrB7dsSzi2+fYIX4py7NJ2NKgHhG/pKEPXU8xKY=",
+  "clubId" : "club-bar",
+  "nombreClub" : "FC Barcelona",
+  "fechaCreacion" : "2026-11-19T19:58:59",
+  "ultimaConexion" : "2026-11-19T20:01:24",
+  "partidosJugados" : 0,
+  "partidosGanados" : 0,
+  "partidosEmpatados" : 0,
+  "partidosPerdidos" : 0,
+  "golesAFavor" : 0,
+  "golesEnContra" : 0,
+  "puntosTotales" : 0,
+  "titulosGanados" : 0
+}

@@ -32,7 +32,12 @@ public class ClienteGUI {
 
             SesionDTO sesion = dialogoLogin.getSesion();
             if (sesion != null) {
-                // Login exitoso: abrir ventana principal
+                // Diálogo de selección de modalidad (Solo vs 2 Jugadores en Red)
+                VentanaSelectorModo dialogoModo = new VentanaSelectorModo(conexion);
+                dialogoModo.setLocationRelativeTo(null);
+                dialogoModo.setVisible(true);
+
+                // Login exitoso y modo configurado: abrir ventana principal
                 PanelPrincipal ventanaPrincipal = new PanelPrincipal(conexion, sesion);
                 ventanaPrincipal.setLocationRelativeTo(null);
                 ventanaPrincipal.setVisible(true);

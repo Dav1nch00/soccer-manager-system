@@ -1,5 +1,6 @@
 package com.soccermanager.client.network;
 
+import com.soccermanager.common.dto.CalendarioDTO;
 import com.soccermanager.common.dto.JugadorDTO;
 import com.soccermanager.common.dto.ReporteRivalDTO;
 import com.soccermanager.common.dto.SalaEstadoDTO;
@@ -10,10 +11,12 @@ import com.soccermanager.server.api.ServidorHttp;
 import com.soccermanager.server.persistence.PerfilArchivoRepository;
 import com.soccermanager.server.services.PerfilService;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.channels.Pipe;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -33,8 +36,22 @@ public class ClienteServidorApiTest {
     private ServidorHttp servidor;
     private MotorConexion cliente;
 
+    private static boolean isLoopbackPermitido() {
+        try {
+            Pipe pipe = Pipe.open();
+            pipe.sink().close();
+            pipe.source().close();
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     @BeforeEach
     public void setUp() throws IOException {
+        Assumptions.assumeTrue(isLoopbackPermitido(),
+                "Entorno de ejecución restringido sin permisos de socket loopback local.");
+
         limpiarDirectorio(RUTA_PERFILES_TEST);
         PerfilArchivoRepository repo = new PerfilArchivoRepository(RUTA_PERFILES_TEST);
         PerfilService perfilService = new PerfilService(repo);
@@ -75,10 +92,10 @@ public class ClienteServidorApiTest {
     @Test
     public void testFlujoCompletoClienteServidorHttp() throws Exception {
         // 1. Autenticación / Registro automático de perfil vía red
-        SesionDTO sesion = cliente.loginORegistro("dt_red_test", "claveSegura123", "club-nal");
+        SesionDTO sesion = cliente.loginORegistro("dt_red_test", "claveSegura123", "club-bar");
         assertNotNull(sesion);
         assertEquals("dt_red_test", sesion.getNombreUsuario());
-        assertEquals("Barcelona", sesion.getNombreClub());
+        assertEquals("FC Barcelona", sesion.getNombreClub());
         assertTrue(sesion.isPerfilNuevoCreado());
 
         // 2. Configuración de Modo
@@ -87,25 +104,50 @@ public class ClienteServidorApiTest {
         assertEquals(ModoJuegoEnum.SOLO, sala.getModoActivo());
 
         // 3. Consulta de Plantilla
-        List<JugadorDTO> plantilla = cliente.obtenerPlantilla("club-nal");
+        List<JugadorDTO> plantilla = cliente.obtenerPlantilla("club-bar");
         assertNotNull(plantilla);
-        assertTrue(plantilla.size() >= 11, "Debe tener al menos 11 futbolistas.");
+        assertTrue(plantilla.size() >= 18, "Debe tener al menos 18 futbolistas (11 titulares y 7 suplentes).");
 
-        // 4. Consulta de Scouting del Rival
-        ReporteRivalDTO scouting = cliente.obtenerScouting("club-mil");
+        // 4. Calendario autoritativo y scouting del mismo rival que se simulará
+        CalendarioDTO calendario = cliente.obtenerCalendario("club-bar");
+        assertEquals(1, calendario.getJornada());
+        assertEquals("club-bvb", calendario.getRivalId());
+        ReporteRivalDTO scouting = cliente.obtenerScouting(calendario.getRivalId());
         assertNotNull(scouting);
-        assertEquals("Millonarios FC", scouting.getNombreRival());
+        assertEquals("Borussia Dortmund", scouting.getNombreRival());
         assertTrue(scouting.getMediaAtaque() > 0);
 
-        // 5. Simulación de Jornada
+        // 5. Simulación de Jornada y avance del calendario
         SalaEstadoDTO resultadoSimulacion = cliente.solicitarSimulacion("dt_red_test");
         assertNotNull(resultadoSimulacion);
         assertEquals(EstadoSalaEnum.FINALIZADA, resultadoSimulacion.getEstadoSala());
+
+        CalendarioDTO jornada2 = cliente.obtenerCalendario("club-bar");
+        assertEquals(2, jornada2.getJornada());
+        assertEquals("club-acm", jornada2.getRivalId());
+
+        List<JugadorDTO> trasPartido = cliente.obtenerPlantilla("club-bar");
+        assertTrue(trasPartido.stream().anyMatch(j -> j.getEnergia() < 100),
+                "Tras el partido debe existir desgaste, con recuperación parcial.");
+
+        assertEquals(EstadoSalaEnum.FINALIZADA,
+                cliente.solicitarSimulacion("dt_red_test").getEstadoSala());
+        CalendarioDTO jornada3 = cliente.obtenerCalendario("club-bar");
+        assertEquals(3, jornada3.getJornada());
+        assertEquals("club-ars", jornada3.getRivalId());
+
+        assertEquals(EstadoSalaEnum.FINALIZADA,
+                cliente.solicitarSimulacion("dt_red_test").getEstadoSala());
+        CalendarioDTO fin = cliente.obtenerCalendario("club-bar");
+        assertTrue(fin.isFinalizado());
+        assertNull(fin.getRivalId());
+        assertThrows(IOException.class, () -> cliente.solicitarSimulacion("dt_red_test"));
 
         // 6. Consulta de Clasificación y Marcadores
         Map<String, Object> torneo = cliente.obtenerTablaYResultados();
         assertNotNull(torneo);
         assertTrue(torneo.containsKey("tabla"));
         assertTrue(torneo.containsKey("resultadosUltimaFecha"));
+        assertEquals(Boolean.TRUE, torneo.get("torneoFinalizado"));
     }
 }

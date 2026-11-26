@@ -40,9 +40,26 @@ public class PanelPrincipal extends JFrame {
         lblBienvenida.setFont(new Font("SansSerif", Font.BOLD, 16));
         lblBienvenida.setForeground(Color.WHITE);
 
+        JButton btnCambiarModo = new JButton("Modo de Juego");
+        btnCambiarModo.setBackground(new Color(255, 153, 0));
+        btnCambiarModo.setForeground(Color.WHITE);
+        btnCambiarModo.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnCambiarModo.setOpaque(true);
+        btnCambiarModo.setBorderPainted(false);
+        btnCambiarModo.setFocusPainted(false);
+        btnCambiarModo.addActionListener(e -> {
+            VentanaSelectorModo dialogModo = new VentanaSelectorModo(this, conexion);
+            dialogModo.setLocationRelativeTo(this);
+            dialogModo.setVisible(true);
+        });
+
         JButton btnCerrarSesion = new JButton("Cerrar Sesión");
         btnCerrarSesion.setBackground(new Color(204, 0, 0));
         btnCerrarSesion.setForeground(Color.WHITE);
+        btnCerrarSesion.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnCerrarSesion.setOpaque(true);
+        btnCerrarSesion.setBorderPainted(false);
+        btnCerrarSesion.setFocusPainted(false);
         btnCerrarSesion.addActionListener(e -> {
             int resp = JOptionPane.showConfirmDialog(this,
                     "¿Está seguro que desea cerrar la sesión?",
@@ -56,8 +73,13 @@ public class PanelPrincipal extends JFrame {
             }
         });
 
+        JPanel panelAcciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        panelAcciones.setOpaque(false);
+        panelAcciones.add(btnCambiarModo);
+        panelAcciones.add(btnCerrarSesion);
+
         panelEncabezado.add(lblBienvenida, BorderLayout.WEST);
-        panelEncabezado.add(btnCerrarSesion, BorderLayout.EAST);
+        panelEncabezado.add(panelAcciones, BorderLayout.EAST);
         add(panelEncabezado, BorderLayout.NORTH);
 
         // Pestañas principales
@@ -65,8 +87,12 @@ public class PanelPrincipal extends JFrame {
 
         PanelPlantilla panelPlantilla = new PanelPlantilla(conexion, sesion);
         PanelScouting panelScouting = new PanelScouting(conexion, sesion);
-        PanelPizarra panelPizarra = new PanelPizarra(conexion, sesion);
         PanelResultados panelResultados = new PanelResultados(conexion, sesion);
+        PanelPizarra panelPizarra = new PanelPizarra(conexion, sesion);
+        panelPizarra.setAlMostrarResultados(() -> {
+            pestañas.setSelectedComponent(panelResultados);
+            panelResultados.refrescar();
+        });
 
         pestañas.addTab("Mi Plantilla", panelPlantilla);
         pestañas.addTab("Centro de Scouting", panelScouting);

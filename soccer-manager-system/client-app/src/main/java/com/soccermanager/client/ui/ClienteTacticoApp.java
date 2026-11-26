@@ -44,6 +44,20 @@ public class ClienteTacticoApp {
         // Bucle Principal del Mánager
         boolean ejecutando = true;
         while (ejecutando) {
+            // Calendario en vivo: muestra siempre el rival de la próxima jornada.
+            try {
+                com.soccermanager.common.dto.CalendarioDTO calendario =
+                        conexion.obtenerCalendario(sesion.getClubId());
+                if (calendario.isFinalizado()) {
+                    System.out.println("🏆 [TORNEO]: Todas las jornadas fueron simuladas.");
+                } else {
+                    System.out.println("📅 [TORNEO]: Jornada " + calendario.getJornada() + "/"
+                            + calendario.getTotalJornadas() + " vs " + calendario.getRivalNombre()
+                            + (calendario.isEsLocal() ? " (local)" : " (visitante)"));
+                }
+            } catch (Exception ignored) {
+            }
+
             System.out.println("============================================================");
             System.out.println("           MENÚ PRINCIPAL DEL DIRECTOR TÉCNICO              ");
             System.out.println("   DT: " + sesion.getNombreUsuario() + " | Club: " + sesion.getNombreClub());
@@ -68,8 +82,7 @@ public class ClienteTacticoApp {
                     break;
                 case "2":
                     try {
-                        // En la liga predeterminada, si somos club-nal el rival es club-mil
-                        String rivalId = sesion.getClubId().equalsIgnoreCase("club-nal") ? "club-mil" : "club-nal";
+                        String rivalId = determinarRival(conexion, sesion);
                         ReporteRivalDTO scouting = conexion.obtenerScouting(rivalId);
                         vistaScouting.mostrar(scouting);
                     } catch (Exception e) {
@@ -80,6 +93,9 @@ public class ClienteTacticoApp {
                     boolean simulado = vistaPizarra.gestionarPizarra(scanner, sesion.getNombreUsuario());
                     if (simulado) {
                         try {
+                            // Recargar energía/estado tras la fecha para la siguiente jornada.
+                            vistaPizarra.actualizarPlantillaTrasJornada(
+                                    conexion.obtenerPlantilla(sesion.getClubId()));
                             Map<String, Object> torneo = conexion.obtenerTablaYResultados();
                             vistaResultados.mostrar(torneo);
                         } catch (Exception e) {
@@ -104,5 +120,15 @@ public class ClienteTacticoApp {
                     break;
             }
         }
+    }
+
+    private static String determinarRival(MotorConexion conexion, SesionDTO sesion)
+            throws java.io.IOException, InterruptedException {
+        com.soccermanager.common.dto.CalendarioDTO calendario =
+                conexion.obtenerCalendario(sesion.getClubId());
+        if (calendario == null || calendario.getRivalId() == null) {
+            throw new java.io.IOException("No hay rival programado para la jornada actual.");
+        }
+        return calendario.getRivalId();
     }
 }

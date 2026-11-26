@@ -197,26 +197,26 @@ public class SimuladorCompletoIntegrationTest {
     }
 
     @Test
-    public void testFlujoCompletoTemporizador60sYTimeout() {
+    public void testFlujoCompletoDosJugadoresAvanzaJornadaSinTimer() {
         TemporizadorControlado temporizador = new TemporizadorControlado();
         GestorModoYSala gestor = new GestorModoYSala(temporizador);
         gestor.configurarModo(ModoJuegoEnum.DOS_JUGADORES);
         gestor.conectarDT(1, "dt_alfa", "c-1", "Club Alfa");
         gestor.conectarDT(2, "dt_beta", "c-2", "Club Beta");
 
-        AtomicBoolean jornadaSimulada = new AtomicBoolean(false);
+        AtomicBoolean primeraJornada = new AtomicBoolean(false);
+        AtomicBoolean segundaJornada = new AtomicBoolean(false);
 
-        // DT 1 envía y solicita simular -> Arranca timer
-        gestor.solicitarSimulacion("dt_alfa", () -> jornadaSimulada.set(true));
-        assertEquals(EstadoSalaEnum.CUENTA_REGRESIVA, gestor.getEstadoSala().getEstadoSala());
-        assertTrue(temporizador.isActivo());
-
-        temporizador.dispararTimeout();
-
-        assertTrue(jornadaSimulada.get(), "El timeout debe disparar la simulación.");
+        // Cualquier DT puede simular: no se exige confirmación del rival ni cuenta regresiva.
+        gestor.solicitarSimulacion("dt_alfa", () -> primeraJornada.set(true));
+        assertTrue(primeraJornada.get(), "La primera jornada debe simularse de inmediato.");
         assertEquals(EstadoSalaEnum.FINALIZADA, gestor.getEstadoSala().getEstadoSala());
-        assertNotNull(gestor.getPlanDT1(), "El timeout debe completar el plan faltante del primer DT.");
-        assertNotNull(gestor.getPlanDT2(), "El timeout debe completar el plan faltante del segundo DT.");
+        assertFalse(temporizador.isActivo(), "No debe activarse el temporizador de 60s.");
+
+        // Tras finalizar, el mismo DT continúa con la jornada siguiente.
+        gestor.solicitarSimulacion("dt_alfa", () -> segundaJornada.set(true));
+        assertTrue(segundaJornada.get(), "Debe poder simular la jornada siguiente hasta terminar el torneo.");
+        assertEquals(EstadoSalaEnum.FINALIZADA, gestor.getEstadoSala().getEstadoSala());
         temporizador.apagar();
     }
 

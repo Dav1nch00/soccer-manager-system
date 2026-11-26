@@ -30,8 +30,10 @@ public class VistaPanelResultados {
                 System.out.println("------------------------------------------------------------------------------------------");
                 System.out.printf("  %-25s  %2d - %-2d  %-25s%n",
                         r.getNombreLocal(), r.getGolesLocal(), r.getGolesVisitante(), r.getNombreVisitante());
-                System.out.printf("  [Posesión: %d%% - %d%% | Tiros: %d - %d]%n",
-                        r.getPosesionLocal(), r.getPosesionVisitante(), r.getTirosLocal(), r.getTirosVisitante());
+                System.out.printf("  [Posesión: %d%% - %d%% | Tiros: %d - %d | A puerta: %d - %d | Faltas: %d - %d]%n",
+                        r.getPosesionLocal(), r.getPosesionVisitante(), r.getTirosLocal(), r.getTirosVisitante(),
+                        r.getTirosAPuertaLocal(), r.getTirosAPuertaVisitante(),
+                        r.getFaltasLocal(), r.getFaltasVisitante());
 
                 if (r.getIncidencias() != null && !r.getIncidencias().isEmpty()) {
                     System.out.println("  Incidencias:");

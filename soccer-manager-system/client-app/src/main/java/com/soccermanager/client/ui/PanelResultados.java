@@ -53,7 +53,7 @@ public class PanelResultados extends JPanel {
         JPanel panelPartidos = new JPanel(new BorderLayout());
         panelPartidos.setBorder(BorderFactory.createTitledBorder("Resultados de la Última Jornada"));
 
-        String[] columnasPartidos = {"Local", "Goles", "Visitante", "Posesión", "Tiros"};
+        String[] columnasPartidos = {"Local", "Goles", "Visitante", "Posesión", "Tiros", "Tiros a puerta", "Faltas"};
         modeloPartidos = new DefaultTableModel(columnasPartidos, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -62,8 +62,7 @@ public class PanelResultados extends JPanel {
         };
         tablaPartidos = new JTable(modeloPartidos);
         tablaPartidos.setRowHeight(24);
-        tablaPartidos.getTableHeader().setBackground(new Color(0, 102, 204));
-        tablaPartidos.getTableHeader().setForeground(Color.WHITE);
+        UiUtils.estilizarCabecera(tablaPartidos);
         panelPartidos.add(new JScrollPane(tablaPartidos), BorderLayout.CENTER);
 
         splitPane.setTopComponent(panelPartidos);
@@ -80,18 +79,21 @@ public class PanelResultados extends JPanel {
         };
         tablaPosiciones = new JTable(modeloTabla);
         tablaPosiciones.setRowHeight(24);
-        tablaPosiciones.getTableHeader().setBackground(new Color(0, 102, 204));
-        tablaPosiciones.getTableHeader().setForeground(Color.WHITE);
+        UiUtils.estilizarCabecera(tablaPosiciones);
         panelTabla.add(new JScrollPane(tablaPosiciones), BorderLayout.CENTER);
 
         splitPane.setBottomComponent(panelTabla);
-        splitPane.setDividerLocation(350);
+        splitPane.setDividerLocation(150);
 
         add(splitPane, BorderLayout.CENTER);
 
         lblInfo = new JLabel("Listo");
         lblInfo.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
         add(lblInfo, BorderLayout.SOUTH);
+    }
+
+    public void refrescar() {
+        cargarResultados();
     }
 
     private void cargarResultados() {
@@ -138,7 +140,9 @@ public class PanelResultados extends JPanel {
                             r.getGolesLocal() + " - " + r.getGolesVisitante(),
                             r.getNombreVisitante(),
                             r.getPosesionLocal() + "% - " + r.getPosesionVisitante() + "%",
-                            r.getTirosLocal() + " - " + r.getTirosVisitante()
+                            r.getTirosLocal() + " - " + r.getTirosVisitante(),
+                            r.getTirosAPuertaLocal() + " - " + r.getTirosAPuertaVisitante(),
+                            r.getFaltasLocal() + " - " + r.getFaltasVisitante()
                     };
                     modeloPartidos.addRow(fila);
                 }

@@ -88,3 +88,19 @@ El sistema permite la simulación de jornadas de fútbol en dos modos: **Modo In
   * Qué se hizo (`PlanDeJuegoBuilder` con validaciones ergonómicas estrictas, 6 vistas de interfaz interactiva, widget de cuenta regresiva de 60s en tiempo real, app ejecutable `ClienteTacticoApp` y tests unitarios).
   * Qué se usó (Java 17 LTS, Patrón Builder, MotorConexion HTTP, Formato tabular con printf, JUnit 5).
   * Errores y ajustes técnicos resueltos (sondeo no invasivo en consola con retorno de carro `\r` para el temporizador y sincronización de IDs de titulares).
+
+* [Avance Bloque 8: Pruebas de Integración, Concurrencia y Calidad (avance_bloque_8.md)](file:///c:/Users/davin/Desktop/estudio/semestre%2010/arq.%20clie.%20ser/proyecto_final/documentos/avance_bloque_8.md)
+  * Qué se hizo (Punto de entrada ejecutable `ServidorApp.java`, batería de pruebas de integración `SimuladorCompletoIntegrationTest.java`, simulación concurrente masiva con 20 clubes, invariantes de goles y persistencia histórica).
+  * Qué se usó (Java 17 LTS Concurrency, JUnit 5, CountDownLatch, ThreadPoolExecutor, ReentrantLock, Shutdown Hook).
+  * Errores y ajustes técnicos resueltos (aislamiento de carpetas de prueba, consistencia matemática de goles y apagado ordenado).
+
+* [Avance Bloque 9: Interfaz Gráfica para Clientes Swing GUI (avance_bloque_9.md)](file:///c:/Users/davin/Desktop/estudio/semestre%2010/arq.%20clie.%20ser/proyecto_final/documentos/avance_bloque_9.md)
+  * Qué se hizo (Aplicación gráfica de escritorio con `ClienteGUI`, `VentanaLogin`, `VentanaSelectorModo`, `PanelPrincipal`, `PanelPlantilla`, `PanelScouting`, `PanelPizarra` con campo interactivo y drag-and-drop, y `PanelResultados`).
+  * Qué se usó (Java Swing, AWT, Graphics2D, DnD, SwingWorker asíncrono, Look & Feel nativo).
+  * Errores y ajustes técnicos resueltos (modalidad de diálogos, selector de modo gráfico y sondeo reactivo del temporizador de 60s).
+
+* [Guía Completa de Pruebas y Manual de Ejecución (guia_de_pruebas.md)](file:///c:/Users/davin/Desktop/estudio/semestre%2010/arq.%20clie.%20ser/proyecto_final/documentos/guia_de_pruebas.md)
+  * Requisitos de sistema y dependencias de librerías.
+  * Instrucciones paso a paso para jugar Solo (1 Jugador vs IA).
+  * Instrucciones paso a paso para jugar Multijugador (2 Jugadores con edición simultánea y temporizador competitivo de 60 segundos).
+  * Scripts de inicio rápido para Windows PowerShell y resolución de problemas frecuentes.

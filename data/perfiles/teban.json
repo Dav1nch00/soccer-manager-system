@@ -1,0 +1,17 @@
+{
+  "idPerfil" : "usr-06505e1a",
+  "nombreUsuario" : "teban",
+  "passwordHash" : "xLpVONeLWFr5EHKNSwn5og==:psehQBPLsgp/OUKYPR4ueuTf0p1yN7QeySXQHLNbQL8=",
+  "clubId" : "club-ars",
+  "nombreClub" : "Arsenal FC",
+  "fechaCreacion" : "2026-11-24T19:51:54",
+  "ultimaConexion" : "2026-11-24T19:53:21",
+  "partidosJugados" : 2,
+  "partidosGanados" : 0,
+  "partidosEmpatados" : 1,
+  "partidosPerdidos" : 1,
+  "golesAFavor" : 0,
+  "golesEnContra" : 2,
+  "puntosTotales" : 1,
+  "titulosGanados" : 0
+}

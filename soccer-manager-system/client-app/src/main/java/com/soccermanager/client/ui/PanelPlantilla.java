@@ -61,16 +61,50 @@ public class PanelPlantilla extends JPanel {
 
         tablaJugadores = new JTable(modeloTabla);
         tablaJugadores.setRowHeight(28);
-        tablaJugadores.getTableHeader().setReorderingAllowed(false);
-        tablaJugadores.getTableHeader().setBackground(new Color(0, 102, 204));
-        tablaJugadores.getTableHeader().setForeground(Color.WHITE);
-        tablaJugadores.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 12));
+        UiUtils.estilizarCabecera(tablaJugadores);
 
         DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
         centerRenderer.setHorizontalAlignment(JLabel.CENTER);
         for (int i = 0; i < tablaJugadores.getColumnCount(); i++) {
             tablaJugadores.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
         }
+
+        // Renderer visual específico para Estado y Disponibilidad
+        tablaJugadores.getColumnModel().getColumn(10).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                setHorizontalAlignment(JLabel.CENTER);
+                String val = value != null ? value.toString() : "";
+                if (val.contains("Óptimo") || val.contains("Optimo")) {
+                    setForeground(new Color(0, 140, 0));
+                    setFont(getFont().deriveFont(Font.BOLD));
+                } else if (val.contains("Cansado")) {
+                    setForeground(new Color(210, 120, 0));
+                    setFont(getFont().deriveFont(Font.BOLD));
+                } else {
+                    setForeground(new Color(200, 0, 0));
+                    setFont(getFont().deriveFont(Font.BOLD));
+                }
+                return c;
+            }
+        });
+
+        tablaJugadores.getColumnModel().getColumn(11).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                setHorizontalAlignment(JLabel.CENTER);
+                String val = value != null ? value.toString() : "";
+                if ("Sí".equalsIgnoreCase(val)) {
+                    setForeground(new Color(0, 140, 0));
+                } else {
+                    setForeground(new Color(200, 0, 0));
+                }
+                setFont(getFont().deriveFont(Font.BOLD));
+                return c;
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(tablaJugadores);
         add(scrollPane, BorderLayout.CENTER);

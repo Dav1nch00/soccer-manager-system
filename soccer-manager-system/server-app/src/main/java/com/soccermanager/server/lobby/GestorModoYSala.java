@@ -11,8 +11,9 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Coordinador de sesión y sala multijugador.
- * Gestiona la selección de modo (Solo vs 2 Jugadores), la edición paralela de estrategias
- * y la cuenta regresiva competitiva de 60 segundos con resolución anticipada o timeout forzado.
+ * Gestiona la selección de modo (Solo vs 2 Jugadores) y la edición paralela de estrategias.
+ * La simulación avanza de forma directa: cualquier DT puede simular la siguiente jornada
+ * del torneo sin depender de la confirmación del otro jugador.
  */
 public class GestorModoYSala {
 
@@ -38,6 +39,7 @@ public class GestorModoYSala {
 
     private String quienDisparoTimer;
     private String mensajeSala;
+    private final java.util.Map<String, PlanDeJuegoDTO> planesPorClub = new java.util.concurrent.ConcurrentHashMap<>();
 
     public GestorModoYSala() {
         this(new TemporizadorJornada());
@@ -99,10 +101,13 @@ public class GestorModoYSala {
     public void guardarPlanTactico(String usuario, PlanDeJuegoDTO plan) {
         lock.lock();
         try {
-            if (usuario.equalsIgnoreCase(usuarioDT1)) {
+            if (usuario != null && usuario.equalsIgnoreCase(usuarioDT1)) {
                 this.planDT1 = plan;
-            } else if (usuario.equalsIgnoreCase(usuarioDT2)) {
+            } else if (usuario != null && usuario.equalsIgnoreCase(usuarioDT2)) {
                 this.planDT2 = plan;
+            }
+            if (plan != null && plan.getClubId() != null) {
+                planesPorClub.put(plan.getClubId(), plan);
             }
         } finally {
             lock.unlock();
@@ -110,82 +115,35 @@ public class GestorModoYSala {
     }
 
     /**
-     * Solicitud de confirmación táctica y simulación de la jornada.
-     * En Modo 2P, si es el primer usuario en confirmar, activa el temporizador de 60s.
-     * Si es el segundo o si expiran los 60s, ejecuta el callback de simulación.
+     * Simula la siguiente jornada del torneo.
+     * Tanto en modo individual como en 2 jugadores basta un DT para avanzar: el objetivo
+     * es completar el calendario completo, no enfrentar a los dos DTs entre sí.
+     * Se permite invocar el método desde FINALIZADA para continuar con la fecha siguiente.
      */
     public void solicitarSimulacion(String usuario, Runnable onSimularJornada) {
         lock.lock();
         try {
-            // MODO 1: INDIVIDUAL (SOLO VS IA)
-            if (modoActivo == ModoJuegoEnum.SOLO) {
-                dt1Listo = true;
-                estadoSala = EstadoSalaEnum.SIMULANDO;
-                mensajeSala = "Simulando jornada en modo individual...";
-                ejecutarSimulacionSegura(onSimularJornada);
+            if (estadoSala == EstadoSalaEnum.SIMULANDO) {
                 return;
             }
 
-            // MODO 2: DOS JUGADORES EN RED
-            if (usuarioDT1 == null || usuarioDT2 == null) {
-                throw new IllegalStateException("Se requiere que ambos DTs hayan iniciado sesión antes de simular.");
-            }
-
-            // Marcar listo al usuario que presiona
-            boolean esDT1 = usuario.equalsIgnoreCase(usuarioDT1);
-            if (esDT1) dt1Listo = true;
-            else dt2Listo = true;
-
-            // CASO A: Ambos jugadores confirmaron antes de agotarse el tiempo
-            if (dt1Listo && dt2Listo) {
-                temporizador.cancelar();
-                estadoSala = EstadoSalaEnum.SIMULANDO;
-                mensajeSala = "¡Ambos DTs listos! Disparando simulación de jornada simultánea...";
-                ejecutarSimulacionSegura(onSimularJornada);
-                return;
-            }
-
-            // CASO B: El primer jugador confirma -> Arranca el temporizador de 60 segundos
-            if (estadoSala != EstadoSalaEnum.CUENTA_REGRESIVA) {
-                estadoSala = EstadoSalaEnum.CUENTA_REGRESIVA;
-                quienDisparoTimer = usuario;
-                mensajeSala = "¡" + usuario + " ha confirmado su táctica! El rival tiene 60 segundos para finalizar.";
-
-                temporizador.iniciarCountdown(60,
-                        segundosRestantes -> {
-                            // Actualización periódica en cada segundo
-                        },
-                        () -> {
-                            // CASO C: Expiración de los 60 segundos (TIMEOUT)
-                            gestionarTimeout(onSimularJornada);
-                        }
-                );
-            }
+            temporizador.cancelar();
+            quienDisparoTimer = null;
+            dt1Listo = true;
+            dt2Listo = true;
+            estadoSala = EstadoSalaEnum.SIMULANDO;
+            mensajeSala = "Simulando la siguiente jornada del torneo...";
+            ejecutarSimulacionSegura(onSimularJornada);
         } finally {
             lock.unlock();
         }
     }
 
-    private void gestionarTimeout(Runnable onSimularJornada) {
+    /** Permite al API ajustar el mensaje según el estado del calendario (última jornada, etc.). */
+    public void establecerMensaje(String mensaje) {
         lock.lock();
         try {
-            if (estadoSala == EstadoSalaEnum.CUENTA_REGRESIVA) {
-                estadoSala = EstadoSalaEnum.SIMULANDO;
-                mensajeSala = "¡Tiempo agotado (60s)! Se simula con la táctica configurada hasta este momento.";
-
-                // Asegurar planes para ambos
-                if (planDT1 == null) {
-                    planDT1 = new PlanDeJuegoDTO(clubIdDT1, clubNombreDT1, FormacionEnum.F_4_4_2, EstrategiaEnum.POSESION, null);
-                }
-                if (planDT2 == null) {
-                    planDT2 = new PlanDeJuegoDTO(clubIdDT2, clubNombreDT2, FormacionEnum.F_4_4_2, EstrategiaEnum.CONTRAATAQUE, null);
-                }
-
-                dt1Listo = true;
-                dt2Listo = true;
-
-                ejecutarSimulacionSegura(onSimularJornada);
-            }
+            this.mensajeSala = mensaje;
         } finally {
             lock.unlock();
         }
@@ -198,7 +156,7 @@ public class GestorModoYSala {
             }
         } finally {
             estadoSala = EstadoSalaEnum.FINALIZADA;
-            mensajeSala = "Jornada simulada exitosamente. Marcadores y posiciones actualizadas.";
+            mensajeSala = "Jornada simulada. Marcadores y posiciones actualizados; ya puedes simular la siguiente fecha.";
         }
     }
 
@@ -244,6 +202,13 @@ public class GestorModoYSala {
         }
     }
 
+    public PlanDeJuegoDTO obtenerPlanPorClub(String clubId) {
+        if (clubId == null) return null;
+        return planesPorClub.get(clubId);
+    }
+
+    public String getClubIdDT1() { return clubIdDT1; }
+    public String getClubIdDT2() { return clubIdDT2; }
     public PlanDeJuegoDTO getPlanDT1() { return planDT1; }
     public PlanDeJuegoDTO getPlanDT2() { return planDT2; }
     public TemporizadorJornada getTemporizador() { return temporizador; }
