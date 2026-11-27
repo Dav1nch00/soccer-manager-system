@@ -1,0 +1,17 @@
+{
+  "idPerfil" : "usr-26b61dc7",
+  "nombreUsuario" : "prueba1",
+  "passwordHash" : "VnxUL2yIrNzk1PBtA9eXWw==:F1hdpytR2JYgDkPvXYk/R7GTThdH9znUYlZqsTa7ikw=",
+  "clubId" : "club-bar",
+  "nombreClub" : "FC Barcelona",
+  "fechaCreacion" : "2026-11-27T07:15:11",
+  "ultimaConexion" : "2026-11-27T07:17:39",
+  "partidosJugados" : 4,
+  "partidosGanados" : 2,
+  "partidosEmpatados" : 1,
+  "partidosPerdidos" : 1,
+  "golesAFavor" : 5,
+  "golesEnContra" : 4,
+  "puntosTotales" : 7,
+  "titulosGanados" : 0
+}

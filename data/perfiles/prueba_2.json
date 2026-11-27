@@ -1,0 +1,17 @@
+{
+  "idPerfil" : "usr-c06ef3b3",
+  "nombreUsuario" : "prueba 2",
+  "passwordHash" : "HX3nQ0b9TZEZwUW8AjmLqw==:dGHeM5YftOdrX9j9vdcwmrQi8pKaniYM3MxW/ymqmq4=",
+  "clubId" : "club-ars",
+  "nombreClub" : "Arsenal FC",
+  "fechaCreacion" : "2026-11-27T07:15:47",
+  "ultimaConexion" : "2026-11-27T07:15:47",
+  "partidosJugados" : 0,
+  "partidosGanados" : 0,
+  "partidosEmpatados" : 0,
+  "partidosPerdidos" : 0,
+  "golesAFavor" : 0,
+  "golesEnContra" : 0,
+  "puntosTotales" : 0,
+  "titulosGanados" : 0
+}

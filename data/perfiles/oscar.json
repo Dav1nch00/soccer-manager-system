@@ -1,0 +1,17 @@
+{
+  "idPerfil" : "usr-58581d3a",
+  "nombreUsuario" : "Oscar",
+  "passwordHash" : "LYa8dVWb+xjWaFSoWWwTxg==:XPgG6Pv0syYdWS9wcpZ2nvuoxDHtUqNOY+q0kus6sqc=",
+  "clubId" : "club-bvb",
+  "nombreClub" : "Borussia Dortmund",
+  "fechaCreacion" : "2026-11-27T07:07:06",
+  "ultimaConexion" : "2026-11-27T07:17:39",
+  "partidosJugados" : 6,
+  "partidosGanados" : 1,
+  "partidosEmpatados" : 2,
+  "partidosPerdidos" : 3,
+  "golesAFavor" : 4,
+  "golesEnContra" : 6,
+  "puntosTotales" : 5,
+  "titulosGanados" : 0
+}
